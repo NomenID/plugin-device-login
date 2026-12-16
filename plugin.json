@@ -1,0 +1,95 @@
+{
+    "name": "Device Login",
+    "version": "1.0",
+    "description": "Sign in on a computer by confirming the request on a phone that is already signed in.",
+    "license": "Apache-2.0",
+    "author": [
+        "Yunyun (Wang Yaoze)"
+    ],
+    "homepage": "https://nomenid.org/w/plugin-device-login",
+    "requires": {
+        "Nomen": ">=1.21.0"
+    },
+    "autoload": {
+        "Nomen\\Plugin\\DeviceLogin\\": "src/"
+    },
+    "boot": [
+        "Nomen\\Plugin\\DeviceLogin\\Plugin",
+        "boot"
+    ],
+    "hooks": {
+        "login.methods": [
+            "Nomen\\Plugin\\DeviceLogin\\Plugin",
+            "loginMethod"
+        ],
+        "oauth.scopes": [
+            "Nomen\\Plugin\\DeviceLogin\\Plugin",
+            "oauthScopes"
+        ],
+        "mobile.status": [
+            "Nomen\\Plugin\\DeviceLogin\\Plugin",
+            "mobileStatus"
+        ],
+        "nav.items": [
+            "Nomen\\Plugin\\DeviceLogin\\Plugin",
+            "navItems"
+        ]
+    },
+    "settings": {
+        "ttl": {
+            "type": "int",
+            "default": 90,
+            "min": 60,
+            "max": 120,
+            "label": "Sign-in request lifetime (seconds)"
+        },
+        "poll_interval": {
+            "type": "int",
+            "default": 1000,
+            "min": 250,
+            "max": 10000,
+            "label": "How often the login page checks for approval (milliseconds)"
+        }
+    },
+    "mounts": {
+        "start": {
+            "path": "/device-login/start",
+            "title": "Sign in on your phone",
+            "description": "Request a phone confirmation for signing in on this computer.",
+            "access": "public"
+        },
+        "confirm": {
+            "path": "/device-login/confirm",
+            "title": "Confirm sign-in",
+            "description": "Approve or cancel a sign-in request started on a computer.",
+            "access": "auth"
+        }
+    },
+    "assets": {
+        "styles": {
+            "device-login.css": {}
+        },
+        "scripts": {
+            "start.js": {
+                "when": [
+                    "/device-login/start*"
+                ]
+            },
+            "confirm.js": {
+                "when": [
+                    "/device-login/confirm*"
+                ]
+            }
+        }
+    },
+    "schedule": {
+        "prune": {
+            "every": 600,
+            "label": "Remove expired device login requests",
+            "handler": [
+                "Nomen\\Plugin\\DeviceLogin\\Controller",
+                "prune"
+            ]
+        }
+    }
+}
