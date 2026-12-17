@@ -4,7 +4,48 @@
  */
 
 .icon-device-login {
-    --icon: url("device-login.svg");
+    --icon: url("/plugin-assets/device-login/device-login.svg");
+}
+
+.login-more__item[href*="/device-login/start"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.login-more__item[href*="/device-login/start"]::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    flex: none;
+    background: currentColor;
+    -webkit-mask: url("/plugin-assets/device-login/device-login.svg") center / contain no-repeat;
+    mask: url("/plugin-assets/device-login/device-login.svg") center / contain no-repeat;
+}
+
+.device-login-notice {
+    position: fixed;
+    left: 50%;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    z-index: 1200;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: calc(100vw - 32px);
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: var(--color-primary, #0969da);
+    color: #fff;
+    font: inherit;
+    font-size: var(--text-sm, 14px);
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    transform: translateX(-50%);
+}
+
+.device-login-notice[hidden] {
+    display: none;
 }
 
 /* ========== 电脑端：发起请求 ========== */

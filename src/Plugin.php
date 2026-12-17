@@ -9,9 +9,11 @@
 
 namespace Nomen\Plugin\DeviceLogin;
 
+use Nomen\Src\Hooks;
 use Nomen\Src\Nav;
 use Nomen\Src\PluginSettings;
 use Nomen\Src\Plugins;
+use Nomen\Src\Session;
 use Nomen\Src\Url;
 
 final class Plugin
@@ -38,6 +40,25 @@ final class Plugin
         Plugins::route('POST', '/device-login/status', [Controller::class, 'status']);
         Plugins::route('POST', '/device-login/approve', [Controller::class, 'approve']);
         Plugins::route('POST', '/device-login/deny', [Controller::class, 'deny']);
+
+        if (session_status() === PHP_SESSION_ACTIVE && (int)Session::get('user_id') > 0) {
+            Hooks::add('layout.head', [self::class, 'layoutHead']);
+            Plugins::script(self::SLUG, 'mobile-status.js');
+        }
+    }
+
+    public static function layoutHead(string $html, string $layout = 'default'): string
+    {
+        if ((int)Session::get('user_id') <= 0) {
+            return $html;
+        }
+
+        $label = htmlspecialchars(t('Confirm sign-in'), ENT_QUOTES, 'UTF-8');
+        $hint = htmlspecialchars(t('A computer is asking to sign in to your account. Check the code on the computer screen.'), ENT_QUOTES, 'UTF-8');
+
+        return $html
+            . '<meta name="nomen-device-login" content="' . self::mobilePollAfter() . '"'
+            . ' data-label="' . $label . '" data-hint="' . $hint . '">';
     }
 
     /** boot() 在 CLI 里也会跑，那时还没有 t()，所以导航文案在渲染期再翻译。 */

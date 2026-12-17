@@ -1,6 +1,6 @@
 {
     "name": "Device Login",
-    "version": "1.1",
+    "version": "1.2",
     "description": "Sign in on a computer by confirming the request on a phone that is already signed in.",
     "license": "Apache-2.0",
     "author": [
