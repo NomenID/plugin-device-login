@@ -14,7 +14,7 @@ php bin/nomen plugins migrate device-login
 php bin/nomen plugins enable device-login
 ```
 
-启用后，登录页的「更多登录方式」里会多一项「在手机上登录」；已登录用户的头像菜单里会多一项「登录确认」。
+启用后，登录页的「更多登录方式」里会多一项「在手机上登录」；已登录用户的手机菜单里会多一项「登录确认」。
 插件的 Android / App 端走 `/api/mobile/status`，需要给对应 OAuth 客户端开放 `mobile.status` 和 `device-login` 两个 scope。
 
 ## 怎么走
@@ -33,7 +33,7 @@ App / 服务端集成可以用 `Authorization: Bearer <设备令牌>` 调 `/api/
 | 键 | 默认 | 说明 |
 | --- | --- | --- |
 | `ttl` | `90` | 确认请求有效期，60–120 秒 |
-| `poll_interval` | `1000` | 电脑端检查确认状态的间隔，250–10000 毫秒 |
+| `poll_interval` | `1000` | 电脑端和手机端检查确认状态的间隔，250–10000 毫秒（手机端换算成秒，最少 1 秒） |
 
 设置值在「接入点」或插件设置页里改，存 `config/plugins/device-login.settings.json`。
 

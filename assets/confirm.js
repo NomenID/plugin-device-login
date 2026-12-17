@@ -27,7 +27,7 @@
   var csrf = root.getAttribute('data-csrf') || '';
   var pollTimer = null;
   var tickTimer = null;
-  var basePoll = 15;
+  var basePoll = Math.max(1, parseInt(root.getAttribute('data-poll'), 10) || 15);
   var busy = false;
   var cards = {};
 
@@ -184,11 +184,10 @@
         return;
       }
 
-      basePoll = Math.max(2, parseInt(data.poll_after, 10) || 15);
       var section = data.sections ? data.sections['device-login'] : null;
       var pending = section && Array.isArray(section.pending) ? section.pending : [];
       render(pending);
-      var next = basePoll;
+      var next = Math.min(basePoll, Math.max(1, parseInt(data.poll_after, 10) || basePoll));
       if (section && section.poll_after) {
         next = Math.min(next, Math.max(1, parseInt(section.poll_after, 10) || next));
       }

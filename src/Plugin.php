@@ -115,11 +115,17 @@ final class Plugin
         }
 
         $sections[self::SLUG] = [
-            'poll_after' => 2,
+            'poll_after' => self::mobilePollAfter(),
             'pending' => $pending,
         ];
 
         return $sections;
+    }
+
+    /** 手机端确认页的轮询间隔（秒）；跟电脑端的 poll_interval 设置共用，手机端最少 1 秒。 */
+    public static function mobilePollAfter(): int
+    {
+        return max(1, (int)ceil(self::pollInterval() / 1000));
     }
 
     public static function ttl(): int

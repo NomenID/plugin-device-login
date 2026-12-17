@@ -12,6 +12,7 @@
  * @var string $username
  * @var array<string,string> $strings
  * @var string $sitename
+ * @var int $poll
  */
 $jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 ?>
@@ -19,7 +20,8 @@ $jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APO
 <div class="device-login-confirm"
      data-device-login-confirm
      data-csrf="<?= htmlspecialchars($csrf) ?>"
-     data-username="<?= htmlspecialchars($username) ?>">
+     data-username="<?= htmlspecialchars($username) ?>"
+     data-poll="<?= max(1, (int)($poll ?? 1)) ?>">
     <script type="application/json" id="device-login-confirm-strings"><?= json_encode($strings, $jsonFlags) ?></script>
 
     <h1 class="device-login-confirm__title"><?= t('Confirm sign-in') ?></h1>

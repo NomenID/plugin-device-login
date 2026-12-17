@@ -61,6 +61,7 @@ final class Controller
             'csrf' => Csrf::getToken(),
             'username' => (string)Session::get('username', ''),
             'strings' => Plugin::confirmStrings(),
+            'poll' => Plugin::mobilePollAfter(),
             'sitename' => (string)Brand::get('name'),
         ], 'default');
     }
