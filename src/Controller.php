@@ -106,7 +106,7 @@ final class Controller
 
             $user = self::findUserById((int)$pending['user_id']);
             if ($user === null) {
-                self::jsonError(t('This account has been disabled.'), 403, 'account');
+                self::jsonError(t('This account has been disabled'), 403, 'account');
             }
             $redirect = AuthController::safeRedirectPath((string)($pending['redirect_to'] ?? '/dashboard'));
             $purpose = '2fa';
