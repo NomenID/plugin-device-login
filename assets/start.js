@@ -238,6 +238,12 @@
           return;
         }
 
+        if (data.state === '2fa') {
+          stopTimers();
+          window.location.href = data.redirect || '/2fa/verify';
+          return;
+        }
+
         if (data.state === 'denied') {
           stopTimers();
           token = '';

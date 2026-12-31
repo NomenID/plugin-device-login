@@ -79,14 +79,21 @@
 
     var codeBox = document.createElement('div');
     codeBox.className = 'device-login-request__code';
-    var codeLabel = document.createElement('span');
+    var codeLabel = document.createElement('label');
     codeLabel.className = 'device-login-request__code-label';
     codeLabel.textContent = tr('codeLabel', 'Code on the computer');
-    var codeValue = document.createElement('strong');
-    codeValue.className = 'device-login-request__code-value';
-    codeValue.textContent = String(item.code || '');
+    var codeInput = document.createElement('input');
+    codeInput.className = 'device-login-request__code-input';
+    codeInput.type = 'text';
+    codeInput.inputMode = 'numeric';
+    codeInput.maxLength = 3;
+    codeInput.pattern = '[0-9]*';
+    codeInput.autocomplete = 'off';
+    codeInput.placeholder = '000';
+    codeInput.setAttribute('data-device-login-code', '');
+    codeInput.setAttribute('aria-label', tr('codeLabel', 'Code on the computer'));
+    codeLabel.appendChild(codeInput);
     codeBox.appendChild(codeLabel);
-    codeBox.appendChild(codeValue);
 
     var meta = document.createElement('div');
     meta.className = 'device-login-request__meta';
@@ -96,7 +103,9 @@
     var sub = document.createElement('p');
     sub.className = 'device-login-request__sub';
     var location = String(item.location || '');
+    var ip = String(item.ip || '');
     if (location !== '') sub.appendChild(document.createTextNode(location + ' · '));
+    if (ip !== '') sub.appendChild(document.createTextNode(tr('ipAddress', 'IP address') + ' ' + ip + ' · '));
     var expiresEl = document.createElement('span');
     expiresEl.setAttribute('data-device-login-expires', '');
     sub.appendChild(expiresEl);
@@ -122,7 +131,7 @@
     card.appendChild(meta);
     card.appendChild(actions);
 
-    return { card: card, expiresEl: expiresEl };
+    return { card: card, expiresEl: expiresEl, codeInput: codeInput };
   }
 
   function render(pending) {
@@ -139,8 +148,6 @@
       } else {
         var device = entry.card.querySelector('.device-login-request__device');
         if (device) device.textContent = String(item.browser || tr('unknownDevice', 'Unknown device'));
-        var codeValue = entry.card.querySelector('.device-login-request__code-value');
-        if (codeValue) codeValue.textContent = String(item.code || '');
       }
       entry.expiresAt = Date.now() + Math.max(0, parseInt(item.expires_in, 10) || 0) * 1000;
     });
@@ -198,7 +205,7 @@
     }
   }
 
-  async function decide(action, id) {
+  async function decide(action, id, code) {
     if (busy) return;
     busy = true;
     var buttons = list.querySelectorAll('button');
@@ -211,6 +218,7 @@
       var body = new URLSearchParams();
       body.set('_csrf', csrf);
       body.set('id', id);
+      if (action === 'approve') body.set('code', String(code || ''));
       var response = await fetch(action === 'approve' ? '/device-login/approve' : '/device-login/deny', {
         method: 'POST',
         credentials: 'same-origin',
@@ -257,7 +265,15 @@
     if (!button) return;
     var card = button.closest('[data-device-login-id]');
     if (!card) return;
-    void decide(button.getAttribute('data-device-login-action'), card.getAttribute('data-device-login-id'));
+    var action = button.getAttribute('data-device-login-action');
+    var codeInput = card.querySelector('[data-device-login-code]');
+    var code = codeInput ? codeInput.value.trim() : '';
+    if (action === 'approve' && code === '') {
+      setStatus(tr('enterCode', 'Enter the code'));
+      if (codeInput) codeInput.focus();
+      return;
+    }
+    void decide(action, card.getAttribute('data-device-login-id'), code);
   });
 
   document.addEventListener('visibilitychange', function () {

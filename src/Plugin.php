@@ -9,6 +9,7 @@
 
 namespace Nomen\Plugin\DeviceLogin;
 
+use Nomen\Src\GeoIP;
 use Nomen\Src\Hooks;
 use Nomen\Src\Nav;
 use Nomen\Src\PluginSettings;
@@ -125,9 +126,9 @@ final class Plugin
             }
             $pending[] = [
                 'id' => (string)$row['id'],
-                'code' => (string)$row['code'],
                 'browser' => (string)$row['device'],
-                'location' => (string)$row['location'],
+                'ip' => (string)$row['ip'],
+                'location' => GeoIP::available() ? (string)$row['location'] : '',
                 'expires_in' => max(0, $expires - $now),
             ];
         }
@@ -200,6 +201,8 @@ final class Plugin
             'empty' => t('No requests waiting.'),
             'emptyHint' => t('Keep this page open. A new request will appear here.'),
             'codeLabel' => t('Code on the computer'),
+            'enterCode' => t('Enter the code'),
+            'ipAddress' => t('IP address'),
             'approve' => t('Approve'),
             'deny' => t('Cancel'),
             'approved' => t('Approved. Check the computer.'),

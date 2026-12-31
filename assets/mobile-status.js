@@ -44,8 +44,7 @@
       notice.hidden = true;
       return;
     }
-    var item = pending[0] || {};
-    notice.textContent = label + (item.code ? ' · ' + item.code : '');
+    notice.textContent = label;
     notice.hidden = false;
   }
 

@@ -89,7 +89,7 @@ final class Controller
         $userId = (int)$user['id'];
         $redirect = AuthController::safeRedirectPath($_POST['redirect_to'] ?? '/dashboard');
         $token = Store::newToken();
-        $code = str_pad((string)random_int(0, 99), 2, '0', STR_PAD_LEFT);
+        $code = str_pad((string)random_int(0, 999), 3, '0', STR_PAD_LEFT);
         $ttl = Plugin::ttl();
         $uag = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
         $device = Device::describe($uag);
@@ -103,7 +103,7 @@ final class Controller
             $redirect,
             $ip,
             $device,
-            mb_substr(GeoIP::getLocation($ip), 0, 120, 'UTF-8'),
+            GeoIP::available() ? mb_substr(GeoIP::getLocation($ip), 0, 120, 'UTF-8') : '',
             $ttl
         );
 
@@ -157,7 +157,8 @@ final class Controller
             }
 
             $stmt = Database::getInstance()->prepare(
-                'SELECT id, username, role, email_verified, locale, skin FROM users WHERE id = :id LIMIT 1'
+                'SELECT id, username, role, email_verified, two_factor_policy, two_factor_disabled, locale, skin
+                   FROM users WHERE id = :id LIMIT 1'
             );
             $stmt->execute([':id' => (int)$row['user_id']]);
             $user = $stmt->fetch();
@@ -166,6 +167,22 @@ final class Controller
             }
 
             Hooks::run('devicelogin.login', [$user]);
+
+            Session::regenerate();
+            if (AuthController::beginSecondFactorIfNeeded(
+                $user,
+                'device-login',
+                (string)$row['redirect_to'],
+                false
+            )) {
+                Response::json([
+                    'ok' => true,
+                    'success' => false,
+                    'state' => '2fa',
+                    'redirect' => '/2fa/verify',
+                ]);
+                return;
+            }
 
             AuthController::finishLogin(
                 $user,
@@ -205,6 +222,18 @@ final class Controller
         }
         if ($row['state'] !== 'pending') {
             self::jsonError(t('This sign-in request was already handled.'), 409, (string)$row['state']);
+        }
+
+        $code = trim((string)($input['code'] ?? ''));
+        if ($code === '') {
+            self::jsonError(t('Enter the code'), 422, 'code');
+        }
+        $codeLimit = RateLimiter::check('device-login-code:' . (int)$row['id'], 5, 300);
+        if (empty($codeLimit['allowed'])) {
+            self::jsonError(t('Too many attempts. Try again later.'), 429, 'rate');
+        }
+        if (!hash_equals((string)$row['code'], $code)) {
+            self::jsonError(t('Wrong code, try again'), 422, 'code');
         }
 
         $allowed = (bool)Hooks::filter('devicelogin.approval.allowed', true, $row, $userId);
