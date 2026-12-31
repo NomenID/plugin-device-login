@@ -39,17 +39,19 @@ final class Store
         string $ip,
         string $device,
         string $location,
-        int $ttl
+        int $ttl,
+        string $purpose = 'login'
     ): void {
         $now = time();
         $stmt = Database::getInstance()->prepare(
-            'INSERT INTO ' . self::TABLE . ' (token_hash, session_hash, user_id, code, state, redirect_to, ip, device, location, created_at, expires_at)
-             VALUES (:token, :session, :user, :code, :state, :redirect, :ip, :device, :location, :created, :expires)'
+            'INSERT INTO ' . self::TABLE . ' (token_hash, session_hash, user_id, purpose, code, state, redirect_to, ip, device, location, created_at, expires_at)
+             VALUES (:token, :session, :user, :purpose, :code, :state, :redirect, :ip, :device, :location, :created, :expires)'
         );
         $stmt->execute([
             ':token' => $tokenHash,
             ':session' => $sessionHash,
             ':user' => $userId,
+            ':purpose' => $purpose,
             ':code' => $code,
             ':state' => 'pending',
             ':redirect' => $redirectTo,
@@ -154,6 +156,36 @@ final class Store
         ]);
 
         return $stmt->rowCount() === 1;
+    }
+
+    public static function hasApprovedForUser(int $userId): bool
+    {
+        $stmt = Database::getInstance()->prepare(
+            'SELECT 1 FROM ' . self::TABLE . '
+             WHERE user_id = :user AND state IN (:approved, :consumed)
+             LIMIT 1'
+        );
+        $stmt->execute([
+            ':user' => $userId,
+            ':approved' => 'approved',
+            ':consumed' => 'consumed',
+        ]);
+
+        return (bool)$stmt->fetchColumn();
+    }
+
+    public static function invalidate(int $id): void
+    {
+        $stmt = Database::getInstance()->prepare(
+            'UPDATE ' . self::TABLE . ' SET state = :state, decided_at = :now
+             WHERE id = :id AND state = :pending'
+        );
+        $stmt->execute([
+            ':state' => 'denied',
+            ':now' => gmdate('Y-m-d H:i:s'),
+            ':id' => $id,
+            ':pending' => 'pending',
+        ]);
     }
 
     public static function deny(int $id, int $userId): bool

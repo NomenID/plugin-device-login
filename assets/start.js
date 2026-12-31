@@ -34,6 +34,7 @@
 
     var csrf = container.getAttribute('data-csrf') || '';
     var redirectTo = container.getAttribute('data-redirect') || '/dashboard';
+    var mode = container.getAttribute('data-mode') || 'login';
 
     var token = '';
     var code = '';
@@ -146,7 +147,7 @@
       pollTimer = window.setTimeout(poll, Math.max(500, delay));
     }
 
-    async function create(identifier) {
+    async function create(identifier, secondFactor) {
       stopTimers();
       token = '';
       code = '';
@@ -156,7 +157,8 @@
       try {
         var body = new URLSearchParams();
         body.set('_csrf', csrf);
-        body.set('identifier', identifier);
+        body.set('mode', secondFactor ? '2fa' : 'login');
+        if (!secondFactor) body.set('identifier', identifier);
         body.set('redirect_to', redirectTo);
         var response = await fetch('/device-login/create', {
           method: 'POST',
@@ -173,6 +175,7 @@
         if (!response.ok || !data.ok) {
           showError(data.message || tr('createError', "Couldn't create the request. Try again."));
           setBusy(false);
+          if (secondFactor) refresh.hidden = false;
           return;
         }
         token = String(data.token || '');
@@ -192,6 +195,7 @@
       } catch (requestError) {
         showError(tr('createError', "Couldn't create the request. Try again."));
         setBusy(false);
+        if (secondFactor) refresh.hidden = false;
       }
     }
 
@@ -288,7 +292,13 @@
       void create(identifier);
     });
 
-    refresh.addEventListener('click', showForm);
+    refresh.addEventListener('click', function () {
+      if (mode === '2fa') {
+        void create('', true);
+      } else {
+        showForm();
+      }
+    });
 
     document.addEventListener('visibilitychange', function () {
       if (!token) return;
@@ -301,6 +311,11 @@
         poll();
       }
     });
+
+    if (mode === '2fa') {
+      form.hidden = true;
+      void create('', true);
+    }
   }
 
   function scan() {

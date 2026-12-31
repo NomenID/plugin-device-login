@@ -361,6 +361,53 @@
     outline-offset: 1px;
 }
 
+.device-login-request__purpose {
+    margin: 0;
+    color: var(--color-primary, #0969da);
+    font-size: var(--text-xs, 12px);
+    font-weight: 700;
+}
+
+.device-login-request__choices {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.device-login-request__choice {
+    min-width: 3.2em;
+    min-height: 48px;
+    padding: 7px 12px;
+    border: 1px solid var(--color-border, #d0d7de);
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-bg, #fff);
+    color: var(--color-text, #1f2328);
+    font: inherit;
+    font-size: 26px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: border-color 150ms ease, background 150ms ease, opacity 150ms ease;
+}
+
+.device-login-request__choice:hover {
+    border-color: var(--color-primary, #0969da);
+    background: var(--color-bg-secondary, #f6f8fa);
+}
+
+.device-login-request__choice:focus-visible {
+    border-color: var(--color-primary, #0969da);
+    outline: 2px solid var(--color-primary, #0969da);
+    outline-offset: 1px;
+}
+
+.device-login-request__choice:disabled {
+    cursor: default;
+    opacity: 0.65;
+}
+
 .device-login-request__meta {
     display: flex;
     flex-direction: column;

@@ -14,6 +14,7 @@ use Nomen\Src\Hooks;
 use Nomen\Src\Nav;
 use Nomen\Src\PluginSettings;
 use Nomen\Src\Plugins;
+use Nomen\Src\SecurityPolicy;
 use Nomen\Src\Session;
 use Nomen\Src\Url;
 
@@ -98,6 +99,79 @@ final class Plugin
         return $scopes;
     }
 
+    /** 两步验证可选因子：只有之前成功用过手机确认的账号才给，避免把没绑定手机的账号锁在外面。 */
+    public static function secondFactors(array $factors, int $userId, ?string $firstFactor = null): array
+    {
+        if (!(bool)PluginSettings::get(self::SLUG, 'second_factor', true)) {
+            return $factors;
+        }
+        if (in_array($firstFactor, ['qrlogin', 'device-login'], true) || self::isMobileRequest()) {
+            return $factors;
+        }
+        try {
+            if (!Store::hasApprovedForUser($userId)) {
+                return $factors;
+            }
+        } catch (\Throwable $e) {
+            error_log('[device-login] 读取手机确认历史失败: ' . $e->getMessage());
+
+            return $factors;
+        }
+
+        $factors['device_approval'] = [
+            'type' => 'device_approval',
+            'label' => 'Confirm sign-in',
+            'icon' => 'phone',
+            'input_type' => '',
+            'placeholder' => '',
+            'redirect' => self::START_PATH . '?mode=2fa',
+        ];
+
+        return $factors;
+    }
+
+    /** 普通账号用 3 选 1，管理员和 every_login 站点手输 3 位。 */
+    public static function matchingMode(array $user): string
+    {
+        $setting = (string)PluginSettings::get(self::SLUG, 'matching', 'auto');
+        if (in_array($setting, ['choices', 'typing'], true)) {
+            return $setting;
+        }
+        if (SecurityPolicy::mode() === 'every_login') {
+            return 'typing';
+        }
+
+        $role = strtolower((string)($user['role'] ?? ''));
+
+        return in_array($role, ['admin', 'administrator'], true) ? 'typing' : 'choices';
+    }
+
+    /**
+     * 三个两位数候选，包含正确答案但不在接口里标出哪一个。用请求 id + 正确码派生，
+     * 同一条请求每次返回同一组，只是顺序会打乱。
+     *
+     * @param array<string, mixed> $row
+     * @return string[]
+     */
+    public static function choicesFor(array $row): array
+    {
+        $correct = str_pad(trim((string)$row['code']), 2, '0', STR_PAD_LEFT);
+        $seed = hash('sha256', 'device-login-choice:' . (int)$row['id'] . ':' . $correct);
+        $choices = [$correct];
+
+        for ($i = 0; count($choices) < 3 && $i < 100; $i++) {
+            $value = (int)(hexdec(substr(hash('sha256', $seed . ':' . $i), 0, 4)) % 100);
+            $choice = str_pad((string)$value, 2, '0', STR_PAD_LEFT);
+            if (!in_array($choice, $choices, true)) {
+                $choices[] = $choice;
+            }
+        }
+
+        shuffle($choices);
+
+        return $choices;
+    }
+
     /** mobile.status 钩子：只给当前账号自己的待确认请求。 */
     public static function mobileStatus(array $sections, array $context): array
     {
@@ -124,13 +198,20 @@ final class Plugin
             if ($expires <= $now) {
                 continue;
             }
-            $pending[] = [
+            $matching = strlen(trim((string)$row['code'])) === 2 ? 'choices' : 'typing';
+            $item = [
                 'id' => (string)$row['id'],
                 'browser' => (string)$row['device'],
                 'ip' => (string)$row['ip'],
                 'location' => GeoIP::available() ? (string)$row['location'] : '',
+                'matching' => $matching,
+                'purpose' => (string)($row['purpose'] ?? 'login'),
                 'expires_in' => max(0, $expires - $now),
             ];
+            if ($matching === 'choices') {
+                $item['choices'] = self::choicesFor($row);
+            }
+            $pending[] = $item;
         }
         if ($pending === []) {
             return $sections;
@@ -171,6 +252,11 @@ final class Plugin
         return min(self::POLL_MAX_MS, $poll);
     }
 
+    private static function isMobileRequest(): bool
+    {
+        return (bool)preg_match('/Android|iPhone|iPad|iPod|Mobile/i', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+    }
+
     /** @return array<string,string> */
     public static function startStrings(): array
     {
@@ -203,6 +289,7 @@ final class Plugin
             'codeLabel' => t('Code on the computer'),
             'enterCode' => t('Enter the code'),
             'ipAddress' => t('IP address'),
+            'twoStep' => t('Two-step verification'),
             'approve' => t('Approve'),
             'deny' => t('Cancel'),
             'approved' => t('Approved. Check the computer.'),

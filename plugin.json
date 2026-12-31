@@ -30,6 +30,10 @@
             "Nomen\\Plugin\\DeviceLogin\\Plugin",
             "mobileStatus"
         ],
+        "auth.2fa.factors": [
+            "Nomen\\Plugin\\DeviceLogin\\Plugin",
+            "secondFactors"
+        ],
         "nav.items": [
             "Nomen\\Plugin\\DeviceLogin\\Plugin",
             "navItems"
@@ -49,6 +53,21 @@
             "min": 250,
             "max": 10000,
             "label": "How often the login page checks for approval (milliseconds)"
+        },
+        "matching": {
+            "type": "enum",
+            "options": [
+                "auto",
+                "choices",
+                "typing"
+            ],
+            "default": "auto",
+            "label": "Number matching: auto (three choices; admins and every-login sites type), choices, or typing"
+        },
+        "second_factor": {
+            "type": "bool",
+            "default": true,
+            "label": "Offer phone confirmation as a second step for accounts that have used this plugin before"
         }
     },
     "mounts": {

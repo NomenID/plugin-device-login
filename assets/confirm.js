@@ -76,23 +76,48 @@
     var card = document.createElement('div');
     card.className = 'device-login-request';
     card.setAttribute('data-device-login-id', id);
+    var matching = item.matching === 'choices' && Array.isArray(item.choices) ? 'choices' : 'typing';
+
+    if (String(item.purpose || 'login') === '2fa') {
+      var purpose = document.createElement('p');
+      purpose.className = 'device-login-request__purpose';
+      purpose.textContent = tr('twoStep', 'Two-step verification');
+      card.appendChild(purpose);
+    }
 
     var codeBox = document.createElement('div');
     codeBox.className = 'device-login-request__code';
-    var codeLabel = document.createElement('label');
+    var codeLabel = document.createElement('div');
     codeLabel.className = 'device-login-request__code-label';
     codeLabel.textContent = tr('codeLabel', 'Code on the computer');
-    var codeInput = document.createElement('input');
-    codeInput.className = 'device-login-request__code-input';
-    codeInput.type = 'text';
-    codeInput.inputMode = 'numeric';
-    codeInput.maxLength = 3;
-    codeInput.pattern = '[0-9]*';
-    codeInput.autocomplete = 'off';
-    codeInput.placeholder = '000';
-    codeInput.setAttribute('data-device-login-code', '');
-    codeInput.setAttribute('aria-label', tr('codeLabel', 'Code on the computer'));
-    codeLabel.appendChild(codeInput);
+    var codeInput = null;
+
+    if (matching === 'choices') {
+      var choices = document.createElement('div');
+      choices.className = 'device-login-request__choices';
+      item.choices.forEach(function (choice) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'device-login-request__choice';
+        button.textContent = String(choice);
+        button.setAttribute('data-device-login-action', 'approve');
+        button.setAttribute('data-device-login-choice', String(choice));
+        choices.appendChild(button);
+      });
+      codeLabel.appendChild(choices);
+    } else {
+      codeInput = document.createElement('input');
+      codeInput.className = 'device-login-request__code-input';
+      codeInput.type = 'text';
+      codeInput.inputMode = 'numeric';
+      codeInput.maxLength = 3;
+      codeInput.pattern = '[0-9]*';
+      codeInput.autocomplete = 'off';
+      codeInput.placeholder = '000';
+      codeInput.setAttribute('data-device-login-code', '');
+      codeInput.setAttribute('aria-label', tr('codeLabel', 'Code on the computer'));
+      codeLabel.appendChild(codeInput);
+    }
     codeBox.appendChild(codeLabel);
 
     var meta = document.createElement('div');
@@ -114,24 +139,27 @@
 
     var actions = document.createElement('div');
     actions.className = 'device-login-request__actions';
-    var approve = document.createElement('button');
-    approve.type = 'button';
-    approve.className = 'device-login-confirm__approve';
-    approve.setAttribute('data-device-login-action', 'approve');
-    approve.textContent = tr('approve', 'Approve');
     var deny = document.createElement('button');
     deny.type = 'button';
     deny.className = 'device-login-confirm__deny';
     deny.setAttribute('data-device-login-action', 'deny');
     deny.textContent = tr('deny', 'Cancel');
-    actions.appendChild(approve);
+
+    if (matching === 'typing') {
+      var approve = document.createElement('button');
+      approve.type = 'button';
+      approve.className = 'device-login-confirm__approve';
+      approve.setAttribute('data-device-login-action', 'approve');
+      approve.textContent = tr('approve', 'Approve');
+      actions.appendChild(approve);
+    }
     actions.appendChild(deny);
 
     card.appendChild(codeBox);
     card.appendChild(meta);
     card.appendChild(actions);
 
-    return { card: card, expiresEl: expiresEl, codeInput: codeInput };
+    return { card: card, expiresEl: expiresEl, codeInput: codeInput, matching: matching };
   }
 
   function render(pending) {
@@ -267,7 +295,8 @@
     if (!card) return;
     var action = button.getAttribute('data-device-login-action');
     var codeInput = card.querySelector('[data-device-login-code]');
-    var code = codeInput ? codeInput.value.trim() : '';
+    var choice = button.getAttribute('data-device-login-choice');
+    var code = choice !== null ? choice : (codeInput ? codeInput.value.trim() : '');
     if (action === 'approve' && code === '') {
       setStatus(tr('enterCode', 'Enter the code'));
       if (codeInput) codeInput.focus();
